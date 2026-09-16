@@ -171,6 +171,9 @@ namespace fastgltf {
 
 		// See https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_image_based/README.md
 		EXT_lights_image_based = 1ULL << 39,
+
+		// See https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer
+		KHR_animation_pointer = 1ULL << 40,
 	};
 	// clang-format on
 
@@ -264,6 +267,7 @@ namespace fastgltf {
 		inline constexpr std::string_view KHR_draco_mesh_compression = "KHR_draco_mesh_compression";
 		inline constexpr std::string_view KHR_gaussian_splatting = "KHR_gaussian_splatting";
 		inline constexpr std::string_view KHR_implicit_shapes = "KHR_implicit_shapes";
+		inline constexpr std::string_view KHR_animation_pointer = "KHR_animation_pointer";
 		inline constexpr std::string_view KHR_lights_punctual = "KHR_lights_punctual";
 		inline constexpr std::string_view KHR_materials_anisotropy = "KHR_materials_anisotropy";
 		inline constexpr std::string_view KHR_materials_clearcoat = "KHR_materials_clearcoat";
@@ -309,6 +313,7 @@ namespace fastgltf {
 		{ extensions::KHR_draco_mesh_compression,               Extensions::KHR_draco_mesh_compression },
 		{ extensions::KHR_gaussian_splatting,                   Extensions::KHR_gaussian_splatting },
 		{ extensions::KHR_implicit_shapes,                      Extensions::KHR_implicit_shapes},
+		{ extensions::KHR_animation_pointer,                    Extensions::KHR_animation_pointer },
 		{ extensions::KHR_lights_punctual,                      Extensions::KHR_lights_punctual },
 		{ extensions::KHR_materials_anisotropy,                 Extensions::KHR_materials_anisotropy },
 		{ extensions::KHR_materials_clearcoat,                  Extensions::KHR_materials_clearcoat },
