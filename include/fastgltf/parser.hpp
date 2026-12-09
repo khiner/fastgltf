@@ -174,6 +174,9 @@ namespace fastgltf {
 
 		// See https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer
 		KHR_animation_pointer = 1ULL << 40,
+
+		// See https://github.com/khiner/MeshEditor/tree/main/glTF_PhysicalAudio/extensions/2.0/Khronos/KHR_audio_rigid_bodies
+		KHR_audio_rigid_bodies = 1ULL << 41,
 	};
 	// clang-format on
 
@@ -290,6 +293,7 @@ namespace fastgltf {
 		inline constexpr std::string_view KHR_node_selectability = "KHR_node_selectability";
 		inline constexpr std::string_view KHR_node_hoverability = "KHR_node_hoverability";
 		inline constexpr std::string_view KHR_physics_rigid_bodies = "KHR_physics_rigid_bodies";
+		inline constexpr std::string_view KHR_audio_rigid_bodies = "KHR_audio_rigid_bodies";
 		inline constexpr std::string_view KHR_texture_basisu = "KHR_texture_basisu";
 		inline constexpr std::string_view KHR_texture_transform = "KHR_texture_transform";
 		inline constexpr std::string_view MSFT_packing_normalRoughnessMetallic = "MSFT_packing_normalRoughnessMetallic";
@@ -336,6 +340,7 @@ namespace fastgltf {
 		{ extensions::KHR_node_selectability,                   Extensions::KHR_node_selectability },
 		{ extensions::KHR_node_hoverability,                    Extensions::KHR_node_hoverability },
 		{ extensions::KHR_physics_rigid_bodies,                 Extensions::KHR_physics_rigid_bodies },
+		{ extensions::KHR_audio_rigid_bodies,                   Extensions::KHR_audio_rigid_bodies },
 		{ extensions::KHR_texture_basisu,                       Extensions::KHR_texture_basisu },
 		{ extensions::KHR_texture_transform,                    Extensions::KHR_texture_transform },
 		{ extensions::MSFT_packing_normalRoughnessMetallic,     Extensions::MSFT_packing_normalRoughnessMetallic },
@@ -717,6 +722,10 @@ namespace fastgltf {
 		Error parsePhysicsMaterials(internal::JsonArray& physicsMaterials, Asset& asset);
 		Error parsePhysicsJoints(internal::JsonArray& physicsJoints, Asset& asset);
 		Error parsePhysicsRigidBody(internal::JsonObject& khr_physics_rigid_bodies, Node& node);
+
+		Error parseModalModels(internal::JsonArray& models, Asset& asset);
+		Error parseAcousticMaterials(internal::JsonArray& materials, Asset& asset);
+		Error parseAcousticSurfaces(internal::JsonArray& surfaces, Asset& asset);
 		Error parseSamplers(internal::JsonArray& array, Asset& asset);
 		Error parseScenes(internal::JsonArray& array, Asset& asset);
 		Error parseSkins(internal::JsonArray& array, Asset& asset);
