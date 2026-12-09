@@ -87,6 +87,9 @@ struct fastgltf::Exporter::impl {
 	void writeNodes(const Asset& asset, simdjson::builder::string_builder& builder);
 	void writePhysicsMaterials(const Asset& asset, simdjson::builder::string_builder& builder);
 	void writePhysicsJoints(const Asset& asset, simdjson::builder::string_builder& builder);
+	void writeModalModels(const Asset& asset, simdjson::builder::string_builder& builder);
+	void writeAcousticMaterials(const Asset& asset, simdjson::builder::string_builder& builder);
+	void writeAcousticSurfaces(const Asset& asset, simdjson::builder::string_builder& builder);
 	void writeSamplers(const Asset& asset, simdjson::builder::string_builder& builder);
 	void writeScenes(const Asset& asset, simdjson::builder::string_builder& builder);
 	void writeShapes(const Asset& asset, simdjson::builder::string_builder& builder);
@@ -1709,7 +1712,7 @@ void fg::Exporter::impl::writeNodes(const Asset& asset, simdjson::builder::strin
 		}, it->transform);
 
 		if (!it->instancingAttributes.empty() || it->lightIndex.has_value() ||
-			it->physicsRigidBody ||
+			it->physicsRigidBody || it->audioRigidBody.has_value() ||
 			!it->visible || !it->selectable || !it->hoverable) {
 			comma();
 
@@ -1848,6 +1851,26 @@ void fg::Exporter::impl::writeNodes(const Asset& asset, simdjson::builder::strin
 						builder.append_comma();
 						append_const_key_value<"enableCollision", true>(builder);
 					}
+				}
+			}
+
+			if (it->audioRigidBody.has_value()) {
+				extensionComma();
+
+				const auto& audioRigidBody = *it->audioRigidBody;
+				auto audio_obj = scoped_object<"KHR_audio_rigid_bodies">(builder);
+				comma_separator audioComma { builder };
+				if (audioRigidBody.modalModel.has_value()) {
+					audioComma();
+					builder.append_key_value<"modalModel">(*audioRigidBody.modalModel);
+				}
+				if (audioRigidBody.acousticSurface.has_value()) {
+					audioComma();
+					builder.append_key_value<"acousticSurface">(*audioRigidBody.acousticSurface);
+				}
+				if (audioRigidBody.gain != num(1)) {
+					audioComma();
+					builder.append_key_value<"gain">(audioRigidBody.gain);
 				}
 			}
 
@@ -2381,6 +2404,147 @@ void fg::Exporter::impl::writePhysicsJoints(const Asset& asset, simdjson::builde
 	}
 }
 
+void fg::Exporter::impl::writeAcousticMaterials(const Asset& asset, simdjson::builder::string_builder& builder) {
+	auto materials = scoped_array<"acousticMaterials">(builder);
+
+	for (auto it = asset.acousticMaterials.begin(); it != asset.acousticMaterials.end(); ++it) {
+		if (it != asset.acousticMaterials.begin())
+			builder.append_comma();
+
+		auto obj = scoped_object(builder);
+		comma_separator comma { builder };
+
+		const auto& material = *it;
+		if (material.density.has_value()) {
+			comma();
+			builder.append_key_value<"density">(*material.density);
+		}
+		if (material.youngsModulus.has_value()) {
+			comma();
+			builder.append_key_value<"youngsModulus">(*material.youngsModulus);
+		}
+		if (material.poissonRatio.has_value()) {
+			comma();
+			builder.append_key_value<"poissonRatio">(*material.poissonRatio);
+		}
+		if (material.alpha.has_value()) {
+			comma();
+			builder.append_key_value<"alpha">(*material.alpha);
+		}
+		if (material.beta.has_value()) {
+			comma();
+			builder.append_key_value<"beta">(*material.beta);
+		}
+		if (!material.name.empty()) {
+			comma();
+			builder.append_key_value<"name">(material.name);
+		}
+	}
+}
+
+void fg::Exporter::impl::writeAcousticSurfaces(const Asset& asset, simdjson::builder::string_builder& builder) {
+	auto surfaces = scoped_array<"acousticSurfaces">(builder);
+
+	for (auto it = asset.acousticSurfaces.begin(); it != asset.acousticSurfaces.end(); ++it) {
+		if (it != asset.acousticSurfaces.begin())
+			builder.append_comma();
+
+		auto obj = scoped_object(builder);
+		comma_separator comma { builder };
+
+		const auto& surface = *it;
+		if (surface.roughness.has_value()) {
+			comma();
+			builder.append_key_value<"roughness">(*surface.roughness);
+		}
+		if (surface.correlationLength.has_value()) {
+			comma();
+			builder.append_key_value<"correlationLength">(*surface.correlationLength);
+		}
+		if (surface.waviness.has_value()) {
+			comma();
+			builder.append_key_value<"waviness">(*surface.waviness);
+		}
+		if (surface.wavinessLength.has_value()) {
+			comma();
+			builder.append_key_value<"wavinessLength">(*surface.wavinessLength);
+		}
+		if (surface.spectralSlope.has_value()) {
+			comma();
+			builder.append_key_value<"spectralSlope">(*surface.spectralSlope);
+		}
+		if (surface.shortWavelength.has_value()) {
+			comma();
+			builder.append_key_value<"shortWavelength">(*surface.shortWavelength);
+		}
+		if (surface.profile.has_value()) {
+			comma();
+			builder.append_key_value<"profile">(*surface.profile);
+		}
+		if (surface.sampleSpacing.has_value()) {
+			comma();
+			builder.append_key_value<"sampleSpacing">(*surface.sampleSpacing);
+		}
+		if (surface.normalTexture.has_value()) {
+			comma();
+			append_texture_info<"normalTexture", internal::TextureInfoType::NormalTexture>(builder, &surface.normalTexture.value());
+		}
+		if (surface.material.has_value()) {
+			comma();
+			builder.append_key_value<"material">(*surface.material);
+		}
+		if (!surface.name.empty()) {
+			comma();
+			builder.append_key_value<"name">(surface.name);
+		}
+	}
+}
+
+void fg::Exporter::impl::writeModalModels(const Asset& asset, simdjson::builder::string_builder& builder) {
+	auto models = scoped_array<"modalModels">(builder);
+
+	for (auto it = asset.modalModels.begin(); it != asset.modalModels.end(); ++it) {
+		if (it != asset.modalModels.begin())
+			builder.append_comma();
+
+		auto obj = scoped_object(builder);
+
+		const auto& model = *it;
+		builder.append_key_value<"frequencies">(model.frequencies);
+		builder.append_comma();
+		builder.append_key_value<"decayRates">(model.decayRates);
+		builder.append_comma();
+		builder.append_key_value<"positions">(model.positions);
+		builder.append_comma();
+		builder.append_key_value<"shapes">(model.shapes);
+		if (model.indices.has_value()) {
+			builder.append_comma();
+			builder.append_key_value<"indices">(*model.indices);
+		}
+		if (model.material.has_value()) {
+			builder.append_comma();
+			builder.append_key_value<"material">(*model.material);
+		}
+		if (model.massProperties.has_value()) {
+			builder.append_comma();
+
+			const auto& mp = *model.massProperties;
+			auto mass_obj = scoped_object<"massProperties">(builder);
+			builder.append_key_value<"mass">(mp.mass);
+			builder.append_comma();
+			append_key_range<"centerOfMass">(builder, mp.centerOfMass);
+			builder.append_comma();
+			append_key_range<"inertiaDiagonal">(builder, mp.inertiaDiagonal);
+			builder.append_comma();
+			append_key_range<"inertiaOrientation">(builder, mp.inertiaOrientation);
+		}
+		if (!model.name.empty()) {
+			builder.append_comma();
+			builder.append_key_value<"name">(model.name);
+		}
+	}
+}
+
 void fg::Exporter::impl::writeExtensions(const Asset& asset, simdjson::builder::string_builder& builder) {
 	auto extensions = scoped_object<"extensions">(builder);
 
@@ -2418,6 +2582,26 @@ void fg::Exporter::impl::writeExtensions(const Asset& asset, simdjson::builder::
 		if (!asset.physicsJoints.empty()) {
 			physicsComma();
 			writePhysicsJoints(asset, builder);
+		}
+	}
+
+	if (!asset.modalModels.empty() || !asset.acousticSurfaces.empty()) {
+		comma();
+
+		auto obj = scoped_object<"KHR_audio_rigid_bodies">(builder);
+
+		comma_separator audioComma { builder };
+		if (!asset.acousticMaterials.empty()) {
+			audioComma();
+			writeAcousticMaterials(asset, builder);
+		}
+		if (!asset.acousticSurfaces.empty()) {
+			audioComma();
+			writeAcousticSurfaces(asset, builder);
+		}
+		if (!asset.modalModels.empty()) {
+			audioComma();
+			writeModalModels(asset, builder);
 		}
 	}
 

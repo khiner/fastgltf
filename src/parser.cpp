@@ -1567,11 +1567,23 @@ fg::Error fg::Parser::parseExtensions(internal::JsonObject& extensionsObjectJson
 			readArray(&Parser::parsePhysicsJoints));
 	};
 
+	const auto readAudio = [&](ondemand::value value) -> error_code {
+		if (!hasBit(config.extensions, Extensions::KHR_audio_rigid_bodies))
+			return SUCCESS;
+		return value.get_object().for_each<
+			"acousticMaterials",
+			"acousticSurfaces",
+			"modalModels">(
+			readArray(&Parser::parseAcousticMaterials),
+			readArray(&Parser::parseAcousticSurfaces),
+			readArray(&Parser::parseModalModels));
+	};
+
 	return toError(extensionsObjectJson.value.for_each<
 		"KHR_lights_punctual", "EXT_lights_image_based", "KHR_materials_variants",
-		"KHR_implicit_shapes", "KHR_physics_rigid_bodies">(
+		"KHR_implicit_shapes", "KHR_physics_rigid_bodies", "KHR_audio_rigid_bodies">(
 		readLights, readImageBasedLights, readVariants,
-		readShapes, readPhysics));
+		readShapes, readPhysics, readAudio));
 }
 
 fg::Error fg::Parser::parseImages(internal::JsonArray& imagesJson, Asset& asset) {
@@ -2259,10 +2271,20 @@ fg::Error fg::Parser::parseNodes(internal::JsonArray& nodesJson, Asset& asset) {
 			return hoverability.get_object().for_each<"hoverable">(node.hoverable);
 		};
 
+		const auto readAudioRigidBody = [&](ondemand::value audio) -> error_code {
+			if (!hasBit(config.extensions, Extensions::KHR_audio_rigid_bodies))
+				return SUCCESS;
+			auto& body = node.audioRigidBody.emplace();
+			return audio.get_object().for_each<"modalModel", "acousticSurface", "gain">(
+				body.modalModel, body.acousticSurface, body.gain);
+		};
+
 		return value.get_object().for_each<
 			"KHR_lights_punctual", "EXT_mesh_gpu_instancing", "KHR_physics_rigid_bodies",
+			"KHR_audio_rigid_bodies",
 			"KHR_node_visibility", "KHR_node_selectability", "KHR_node_hoverability">(
 			readLight, readInstancing, readRigidBodies,
+			readAudioRigidBody,
 			readVisibility, readSelectability, readHoverability);
 	};
 
@@ -2742,6 +2764,93 @@ namespace simdjson {
 		return SUCCESS;
 	}
 } // namespace simdjson
+
+fg::Error fg::Parser::parseAcousticMaterials(internal::JsonArray& materialsJson, Asset& asset) {
+	using namespace simdjson;
+	auto& materials = materialsJson.value;
+
+	if (const auto error = reserveElements(materials, asset.acousticMaterials); error != Error::None) [[unlikely]]
+		return error;
+
+	for (auto materialValue : materials) {
+		auto& material = asset.acousticMaterials.emplace_back();
+		const auto error = materialValue.get_object().for_each<
+			"density", "youngsModulus", "poissonRatio", "alpha", "beta", "name">(
+			material.density, material.youngsModulus, material.poissonRatio,
+			material.alpha, material.beta, material.name);
+		if (error != SUCCESS) [[unlikely]]
+			return toError(error);
+	}
+
+	return Error::None;
+}
+
+fg::Error fg::Parser::parseAcousticSurfaces(internal::JsonArray& surfacesJson, Asset& asset) {
+	using namespace simdjson;
+	auto& surfaces = surfacesJson.value;
+
+	if (const auto error = reserveElements(surfaces, asset.acousticSurfaces); error != Error::None) [[unlikely]]
+		return error;
+
+	for (auto surfaceValue : surfaces) {
+		auto& surface = asset.acousticSurfaces.emplace_back();
+		const auto error = surfaceValue.get_object().for_each<
+			"roughness", "correlationLength", "waviness", "wavinessLength",
+			"spectralSlope", "shortWavelength", "profile", "sampleSpacing",
+			"normalTexture", "material", "name">(
+			surface.roughness, surface.correlationLength, surface.waviness, surface.wavinessLength,
+			surface.spectralSlope, surface.shortWavelength, surface.profile, surface.sampleSpacing,
+			readTextureInfo(surface.normalTexture, config.extensions), surface.material, surface.name);
+		if (error != SUCCESS) [[unlikely]]
+			return toError(error);
+	}
+
+	return Error::None;
+}
+
+fg::Error fg::Parser::parseModalModels(internal::JsonArray& modelsJson, Asset& asset) {
+	using namespace simdjson;
+	auto& models = modelsJson.value;
+
+	if (const auto error = reserveElements(models, asset.modalModels); error != Error::None) [[unlikely]]
+		return error;
+
+	for (auto modelValue : models) {
+		auto& model = asset.modalModels.emplace_back();
+
+		optional<std::size_t> frequencies, decayRates, positions, shapes;
+		const auto readMassProperties = [&](ondemand::value value) -> error_code {
+			auto& mass = model.massProperties.emplace();
+			optional<num> massValue;
+			if (const auto error = value.get_object().for_each<
+				"mass", "centerOfMass", "inertiaDiagonal", "inertiaOrientation">(
+				massValue, mass.centerOfMass, mass.inertiaDiagonal, mass.inertiaOrientation);
+				error != SUCCESS) [[unlikely]]
+				return error;
+			if (!massValue) [[unlikely]]
+				return NO_SUCH_FIELD;
+			mass.mass = *massValue;
+			return SUCCESS;
+		};
+
+		const auto error = modelValue.get_object().for_each<
+			"frequencies", "decayRates", "positions", "shapes",
+			"indices", "material", "massProperties", "name">(
+			frequencies, decayRates, positions, shapes,
+			model.indices, model.material, readMassProperties, model.name);
+		if (error != SUCCESS) [[unlikely]]
+			return toError(error);
+
+		if (!frequencies || !decayRates || !positions || !shapes) [[unlikely]]
+			return Error::InvalidGltf;
+		model.frequencies = *frequencies;
+		model.decayRates = *decayRates;
+		model.positions = *positions;
+		model.shapes = *shapes;
+	}
+
+	return Error::None;
+}
 
 fg::Error fg::Parser::parsePhysicsRigidBody(internal::JsonObject& rigidBodyJson, Node& node) {
 	using namespace simdjson;

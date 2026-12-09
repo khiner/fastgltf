@@ -1237,6 +1237,56 @@ namespace fastgltf {
 		optional<Joint> joint;
 	};
 
+	/**
+	 * The bulk physical parameters of a solid (KHR_audio_rigid_bodies acoustic material).
+	 * All fields are optional.
+	 */
+	FASTGLTF_EXPORT struct AcousticMaterial {
+		optional<num> density;
+		optional<num> youngsModulus;
+		optional<num> poissonRatio;
+		optional<num> alpha;
+		optional<num> beta;
+		std::string name;
+	};
+
+	/**
+	 * Rigid-body mass properties of a modal model's object (KHR_audio_rigid_bodies massProperties). Mirrors
+	 * KHR_physics_rigid_bodies' motion so values are interchangeable.
+	 */
+	FASTGLTF_EXPORT struct ModalMassProperties {
+		num mass = 0;
+		math::nvec3 centerOfMass = math::nvec3(0);
+		math::nvec3 inertiaDiagonal = math::nvec3(0);
+		math::nvec4 inertiaOrientation = math::nvec4(0, 0, 0, 1);
+	};
+
+	/**
+	 * A precomputed modal sound model (KHR_audio_rigid_bodies). The members are accessor indices for per-mode
+	 * frequencies, decay rates, sample point positions, and mode-major mode shapes.
+	 */
+	FASTGLTF_EXPORT struct ModalModel {
+		std::size_t frequencies;
+		std::size_t decayRates;
+		std::size_t positions;
+		std::size_t shapes;
+		optional<std::size_t> indices;
+		optional<std::size_t> material;
+		optional<ModalMassProperties> massProperties;
+		std::string name;
+	};
+
+	/**
+	 * Makes a node's rigid body participate in physically based contact sound
+	 * (KHR_audio_rigid_bodies node extension). Every reference is optional, so a body may sound,
+	 * supply only a contact surface, or both.
+	 */
+	FASTGLTF_EXPORT struct AudioRigidBody {
+		optional<std::size_t> modalModel;
+		optional<std::size_t> acousticSurface;
+		num gain = 1;
+	};
+
 	FASTGLTF_EXPORT struct Node {
 		optional<std::size_t> meshIndex;
 		optional<std::size_t> skinIndex;
@@ -1267,6 +1317,8 @@ namespace fastgltf {
 		std::vector<Attribute> instancingAttributes;
 
 		boxed_optional<PhysicsRigidBody> physicsRigidBody;
+
+		optional<AudioRigidBody> audioRigidBody;
 
 		std::string name;
 
@@ -1409,6 +1461,25 @@ namespace fastgltf {
 	struct optional_flag_value<OcclusionTextureInfo> : optional_flag_value<TextureInfo> {};
 
 	static_assert(has_flag_traits<TextureInfo>);
+
+	/**
+	 * The finish of a body's surface below the scale of its collision geometry (KHR_audio_rigid_bodies
+	 * acoustic surface), which is what two bodies in sustained contact ride over. Defined here rather
+	 * than beside the extension's other types so it can carry a normalTextureInfo. All fields are optional.
+	 */
+	FASTGLTF_EXPORT struct AcousticSurface {
+		optional<num> roughness;
+		optional<num> correlationLength;
+		optional<num> waviness;
+		optional<num> wavinessLength;
+		optional<num> spectralSlope;
+		optional<num> shortWavelength;
+		optional<std::size_t> profile;
+		optional<num> sampleSpacing;
+		optional<NormalTextureInfo> normalTexture;
+		optional<std::size_t> material;
+		std::string name;
+	};
 
 	namespace internal {
 		enum class TextureInfoType {
@@ -1850,6 +1921,9 @@ namespace fastgltf {
 		std::vector<Node> nodes;
 		std::vector<PhysicsMaterial> physicsMaterials;
 		std::vector<PhysicsJoint> physicsJoints;
+		std::vector<ModalModel> modalModels;
+		std::vector<AcousticMaterial> acousticMaterials;
+		std::vector<AcousticSurface> acousticSurfaces;
 		std::vector<Sampler> samplers;
 		std::vector<Scene> scenes;
 		std::vector<ImageBasedLight> imageBasedLights;
