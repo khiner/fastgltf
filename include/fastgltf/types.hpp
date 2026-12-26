@@ -319,21 +319,26 @@ namespace fastgltf {
 		Acceleration
 	};
 
+	// Extensions of KHR_gaussian_splatting can define more values for these, which read as Unknown.
 	FASTGLTF_EXPORT enum class GaussianKernel : std::uint8_t {
 		Ellipse,
+		Unknown,
 	};
 
 	FASTGLTF_EXPORT enum class ColorSpace : std::uint8_t {
 		srgb_rec709_display,
 		lin_rec709_display,
+		Unknown,
 	};
 
 	FASTGLTF_EXPORT enum class Projection : std::uint8_t {
 		Perspective,
+		Unknown,
 	};
 
 	FASTGLTF_EXPORT enum class SortingMethod : std::uint8_t {
 		CameraDistance,
+		Unknown,
 	};
 #pragma endregion
 

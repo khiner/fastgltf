@@ -244,18 +244,24 @@ namespace fastgltf {
 	/**
 	 * Reads a JSON string and sets out to the value at the index of the matching key. The raw
 	 * string is matched without unescaping it, so a string with escape sequences never matches.
+	 * A string without a matching key is an error unless a value is given for it.
 	 */
 	template <simdjson::constevalutil::fixed_string... Keys, typename Value, typename Enum>
 	[[nodiscard]] FASTGLTF_FORCEINLINE simdjson::error_code readStringEnum(Value& value, Enum& out,
-			const Enum (&values)[sizeof...(Keys)]) noexcept {
+			const Enum (&values)[sizeof...(Keys)],
+			std::type_identity_t<std::optional<Enum>> unknown = std::nullopt) noexcept {
 		simdjson::ondemand::raw_json_string string;
 		if (const auto error = value.get_raw_json_string().get(string);
 			error != simdjson::SUCCESS) [[unlikely]]
 			return error;
 
 		const auto index = simdjson::ondemand::key_selector<Keys...>::match_raw(string);
-		if (index == sizeof...(Keys)) [[unlikely]]
-			return simdjson::INCORRECT_TYPE;
+		if (index == sizeof...(Keys)) [[unlikely]] {
+			if (!unknown)
+				return simdjson::INCORRECT_TYPE;
+			out = *unknown;
+			return simdjson::SUCCESS;
+		}
 		out = values[index];
 		return simdjson::SUCCESS;
 	}
@@ -2036,26 +2042,26 @@ namespace simdjson {
 	template <typename T>
 	static error_code tag_invoke(deserialize_tag, T& val, fastgltf::GaussianKernel& out) noexcept {
 		using enum fastgltf::GaussianKernel;
-		return fastgltf::readStringEnum<"ellipse">(val, out, { Ellipse });
+		return fastgltf::readStringEnum<"ellipse">(val, out, { Ellipse }, Unknown);
 	}
 
 	template <typename T>
 	static error_code tag_invoke(deserialize_tag, T& val, fastgltf::ColorSpace& out) noexcept {
 		using enum fastgltf::ColorSpace;
 		return fastgltf::readStringEnum<"srgb_rec709_display", "lin_rec709_display">(
-			val, out, { srgb_rec709_display, lin_rec709_display });
+			val, out, { srgb_rec709_display, lin_rec709_display }, Unknown);
 	}
 
 	template <typename T>
 	static error_code tag_invoke(deserialize_tag, T& val, fastgltf::Projection& out) noexcept {
 		using enum fastgltf::Projection;
-		return fastgltf::readStringEnum<"perspective">(val, out, { Perspective });
+		return fastgltf::readStringEnum<"perspective">(val, out, { Perspective }, Unknown);
 	}
 
 	template <typename T>
 	static error_code tag_invoke(deserialize_tag, T& val, fastgltf::SortingMethod& out) noexcept {
 		using enum fastgltf::SortingMethod;
-		return fastgltf::readStringEnum<"cameraDistance">(val, out, { CameraDistance });
+		return fastgltf::readStringEnum<"cameraDistance">(val, out, { CameraDistance }, Unknown);
 	}
 }
 
