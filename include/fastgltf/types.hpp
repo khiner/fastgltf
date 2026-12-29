@@ -1330,6 +1330,7 @@ namespace fastgltf {
 		std::variant<TRS, math::nmat4x4> transform;
 
 		bool visible = true;
+		bool writeVisibility = false; // Keep the extension object for animation pointers even at the default value.
 		bool selectable = true;
 		bool hoverable = true;
 

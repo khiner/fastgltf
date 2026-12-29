@@ -1722,7 +1722,7 @@ void fg::Exporter::impl::writeNodes(const Asset& asset, simdjson::builder::strin
 
 		if (!it->instancingAttributes.empty() || it->lightIndex.has_value() ||
 			it->physicsRigidBody || it->audioRigidBody.has_value() ||
-			!it->visible || !it->selectable || !it->hoverable) {
+			it->writeVisibility || !it->visible || !it->selectable || !it->hoverable) {
 			comma();
 
 			auto extensions_obj = scoped_object<"extensions">(builder);
@@ -1883,11 +1883,12 @@ void fg::Exporter::impl::writeNodes(const Asset& asset, simdjson::builder::strin
 				}
 			}
 
-			if (!it->visible) {
+			if (it->writeVisibility || !it->visible) {
 				extensionComma();
 
 				auto visibility_obj = scoped_object<"KHR_node_visibility">(builder);
-				append_const_key_value<"visible", false>(builder);
+				if (it->visible) append_const_key_value<"visible", true>(builder);
+				else append_const_key_value<"visible", false>(builder);
 			}
 
 			if (!it->selectable) {
